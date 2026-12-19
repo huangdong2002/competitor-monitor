@@ -60,6 +60,21 @@ def t5():
     d = json.loads(cm.event_detail.invoke({"event_id": eid}))
     return all(k in d for k in ("id", "competitor", "content", "source", "date")), f"字段：{list(d.keys())}"
 
+@case("T6", "删除两段式（预览不删 / confirm 真删 / 计数递减）")
+def t6():
+    before = cm.store.count()
+    add_r = json.loads(cm.add_event.invoke({"competitor": "来也科技", "event_type": "其他",
+        "content": "T6待删事件", "source": "https://example.com/t6", "date": "2026-12-19"}))
+    eid = add_r["事件ID"]
+    preview = json.loads(cm.delete_event.invoke({"event_id": eid, "confirm": False}))
+    still_there = cm.store.get_event(eid) is not None
+    deleted = json.loads(cm.delete_event.invoke({"event_id": eid, "confirm": True}))
+    gone = cm.store.get_event(eid) is None
+    after = cm.store.count()
+    ok = ("未执行" in preview["口径"] and still_there and "已删除" in deleted["口径"]
+          and gone and after == before)
+    return ok, f"预览未删={still_there} 确认后删除={gone} 计数复原={after}=={before}"
+
 # ---------- Agent 级慢测（模型全链路） ----------
 @case("A1", "Agent 集成（统计问答，数字有出处）")
 def a1():

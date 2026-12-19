@@ -67,6 +67,21 @@ def event_detail(event_id: int) -> str:
 
 @tool
 @_err
+def delete_event(event_id: int, confirm: bool = False) -> str:
+    """删除竞品事件（危险操作，两段式确认）。第一段不传 confirm 只返回删除预览；
+    向用户复述事件内容并取得确认后，第二段传 confirm=true 才真正删除。删除不可恢复"""
+    e = store.get_event(event_id)
+    if not e:
+        return f"错误：事件ID {event_id} 不存在。"
+    if not confirm:
+        return json.dumps({"口径": "删除预览（未执行）——请向用户复述并取得确认后传 confirm=true",
+                           "待删事件": e}, ensure_ascii=False)
+    deleted = store.delete_event(event_id)
+    return json.dumps({"口径": "事件已删除" if deleted else "删除失败（不存在）",
+                       "事件ID": event_id, "竞品": e["competitor"]}, ensure_ascii=False)
+
+@tool
+@_err
 def event_stats(competitor: str = "", days: int = 30) -> str:
     """统计事件分布，同时给出【按竞品】与【按类型】两个维度。
     事件总数以'去重事件数'为准（每条只计一次）；两份分布各自汇总，键的维度已在字段名中标明"""
@@ -93,10 +108,11 @@ def audit_numbers(answer: str, tool_texts: list, goal: str = "") -> str | None:
 
 # ---------- Agent + 对话 ----------
 MODEL = "qwen3:4b"   # 模型选型：4b 整体进显存，绕开 0.40.22 的 CPU_REPACK 加载问题
-model = ChatOllama(model=MODEL, temperature=0, num_ctx=4096, reasoning=False)
+model = ChatOllama(model=MODEL, temperature=0, num_ctx=4096, reasoning=False,
+                   base_url=os.environ.get("OLLAMA_HOST", "http://localhost:11434"))
 # 模型选型记录：qwen3:8b 在 0.40.22 的 CPU_REPACK 分层加载需要 3.3GB 连续内存导致加载失败，
 # 4b（~2.6GB）可整体进 6GB 显存绕开该问题，且 M0 查询类任务 4b 够用——小模型换大显存冗余
-agent = create_agent(model, tools=[add_event, list_events, event_detail, event_stats])
+agent = create_agent(model, tools=[add_event, list_events, event_detail, event_stats, delete_event])
 
 def chat(state: dict, goal: str, retries: int = 1) -> dict:
     """单轮对话（M0 无跨会话记忆，M1 加）。返回 {answer, tool_texts, intercepted, warned}"""

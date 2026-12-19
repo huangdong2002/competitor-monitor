@@ -56,6 +56,14 @@ def event_detail(event_id: int):
         raise HTTPException(status_code=404, detail=r)
     return json.loads(r)
 
+@app.delete("/events/{event_id}")
+def delete_event(event_id: int, confirm: bool = False):
+    """两段式删除：无 confirm 返回预览（200），confirm=true 才真删——危险操作不一步到位"""
+    r = cm.delete_event.invoke({"event_id": event_id, "confirm": confirm})
+    if r.startswith("错误"):
+        raise HTTPException(status_code=404, detail=r)
+    return json.loads(r)
+
 @app.get("/stats")
 def event_stats(competitor: str = "", days: int = 30):
     """统计分布（含去重事件数与占比——派生值由后端预计算）"""

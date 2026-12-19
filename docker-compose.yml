@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: competitor
+      POSTGRES_USER: cm
+      POSTGRES_PASSWORD: cm
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cm -d competitor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      DB_BACKEND: postgres
+      PG_DSN: dbname=competitor user=cm password=cm host=db
+      OLLAMA_HOST: host.docker.internal:11434   # 宿主机 Ollama（Windows/Mac 自动映射）
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
