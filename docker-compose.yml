@@ -1,12 +1,15 @@
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:15-alpine    # 本地已有镜像（17-alpine 因镜像源繁忙拉取失败，功能无差异）
+    restart: unless-stopped      # Docker/WSL 重启后自动恢复
     environment:
       POSTGRES_DB: competitor
       POSTGRES_USER: cm
       POSTGRES_PASSWORD: cm
     volumes:
       - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cm -d competitor"]
       interval: 5s

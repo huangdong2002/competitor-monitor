@@ -44,7 +44,8 @@ def t3():
                              "date": "2026-12-19"})
     eid = json.loads(r)["事件ID"]
     after = json.loads(cm.list_events.invoke({"days": 3650}))["事件总数"]
-    return after == before + 1 and eid == after, f"前{before} 后{after} 新ID{eid}"
+    # 注意：PG SERIAL 不回收已删 ID，存在删除历史时 ID 会大于计数——只断言计数+1 与 ID 递增
+    return after == before + 1 and eid > before, f"前{before} 后{after} 新ID{eid}"
 
 @case("T4", "stats 口径完备（去重数+维度自描述+占比）")
 def t4():
