@@ -1,0 +1,4 @@
+data/events.db
+data/events_eval.db
+data/events_eval.json
+__pycache__/
